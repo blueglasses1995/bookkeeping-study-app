@@ -70,7 +70,6 @@ export default function LearningScreen() {
 
       <Modal
         animationType="slide"
-        transparent={false}
         visible={modalVisible}
         onRequestClose={closeLesson}
       >
