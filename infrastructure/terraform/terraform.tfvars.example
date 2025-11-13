@@ -1,0 +1,5 @@
+environment = "dev"
+project_name = "bookkeeping-app"
+aws_region = "ap-northeast-1"
+jwt_secret = "your-secret-key-here"
+is_local = false

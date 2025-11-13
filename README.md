@@ -2,6 +2,8 @@
 
 React Native (Expo) で開発された、簿記3級の学習をサポートするモバイルアプリケーションです。iOS/Android両対応。
 
+バックエンドはAWS Lambda + API Gateway + DynamoDB + S3で構築され、Terraformでインフラを管理しています。ローカル開発にはLocalStackを使用します。
+
 ## 機能
 
 ### 1. ホーム画面
@@ -49,6 +51,7 @@ React Native (Expo) で開発された、簿記3級の学習をサポートす�
 
 ## 技術スタック
 
+### フロントエンド
 - **React Native**: クロスプラットフォームモバイル開発
 - **Expo**: React Native開発ツールチェーン
 - **TypeScript**: 型安全な開発
@@ -57,44 +60,111 @@ React Native (Expo) で開発された、簿記3級の学習をサポートす�
   - Native Stack Navigator
 - **Expo Vector Icons**: アイコン表示
 
+### バックエンド
+- **Node.js** (TypeScript): サーバーサイドロジック
+- **AWS Lambda**: サーバーレス関数
+- **API Gateway** (HTTP API): RESTful API
+- **DynamoDB**: NoSQLデータベース
+- **S3**: 問題データストレージ
+- **JWT**: 認証・認可
+
+### インフラ
+- **Terraform**: Infrastructure as Code
+- **LocalStack**: ローカル開発環境
+- **Docker**: コンテナ化
+
+### 開発ツール
+- **pnpm**: パッケージマネージャー（モノレポ対応）
+- **Biome**: 高速なリンター・フォーマッター
+- **lint-staged**: Gitコミット前のリント
+- **Husky**: Gitフック管理
+
 ## セットアップ
 
 ### 前提条件
-- Node.js (v14以上推奨)
-- npm または yarn
-- Expo Go アプリ（実機テスト用）
+- **Node.js** v20以上
+- **pnpm** v9以上
+- **Docker** と **Docker Compose** (LocalStack用)
+- **Terraform** v1.0以上
+- **Expo Go** アプリ（実機テスト用）
 
 ### インストール
 
 ```bash
-# 依存パッケージのインストール
-npm install
+# pnpmのインストール（未インストールの場合）
+npm install -g pnpm
 
-# または
-yarn install
+# 依存パッケージのインストール
+pnpm install
+```
+
+### ローカル開発環境のセットアップ
+
+#### 1. 環境変数の設定
+
+```bash
+cp .env.example .env
+# .envファイルを編集して必要な値を設定
+```
+
+#### 2. LocalStackの起動
+
+```bash
+# LocalStackを起動（バックグラウンド）
+pnpm localstack:start
+
+# 起動確認
+docker ps
+```
+
+#### 3. Terraformでインフラを構築（LocalStack）
+
+```bash
+# Terraform設定ファイルをコピー
+cd infrastructure/terraform
+cp terraform.tfvars.example terraform.tfvars
+# terraform.tfvarsを編集してis_local=trueに設定
+
+# Terraformの初期化
+pnpm tf:init
+
+# インフラの構築
+pnpm tf:apply
 ```
 
 ### 開発サーバーの起動
 
-```bash
-# 開発サーバーを起動
-npm start
+#### モバイルアプリ（フロントエンド）
 
-# または
-npx expo start
+```bash
+# モバイルアプリを起動
+pnpm mobile:start
+
+# または、apps/mobileディレクトリで
+cd apps/mobile
+pnpm start
+```
+
+#### バックエンド（Lambda関数のローカル開発）
+
+```bash
+# バックエンドの開発サーバーを起動
+pnpm backend:dev
 ```
 
 ### 実行方法
 
 #### iOS シミュレータ
 ```bash
-npm run ios
+cd apps/mobile
+pnpm ios
 ```
 ※ macOS が必要です
 
 #### Android エミュレータ
 ```bash
-npm run android
+cd apps/mobile
+pnpm android
 ```
 
 #### 実機での実行
@@ -105,38 +175,104 @@ npm run android
 ## プロジェクト構造
 
 ```
-bookkeeping-study-app/
-├── App.tsx                      # エントリーポイント
-├── src/
-│   ├── screens/                 # 画面コンポーネント
-│   │   ├── HomeScreen.tsx       # ホーム画面
-│   │   ├── LearningScreen.tsx   # 学習画面
-│   │   ├── QuizScreen.tsx       # 問題集画面
-│   │   └── ProgressScreen.tsx   # 進捗管理画面
-│   ├── navigation/              # ナビゲーション設定
-│   │   └── AppNavigator.tsx     # メインナビゲーター
-│   ├── data/                    # データ定義
-│   │   ├── accounts.ts          # 勘定科目データ
-│   │   ├── lessons.ts           # レッスンデータ
-│   │   └── quizzes.ts           # クイズデータ
-│   ├── types/                   # TypeScript型定義
-│   │   └── index.ts             # 共通型定義
-│   ├── components/              # 再利用可能なコンポーネント
-│   └── utils/                   # ユーティリティ関数
-├── assets/                      # 画像などのアセット
-└── package.json
+bookkeeping-study-app/           # モノレポルート
+├── apps/
+│   └── mobile/                  # React Nativeアプリ
+│       ├── App.tsx              # エントリーポイント
+│       ├── src/
+│       │   ├── screens/         # 画面コンポーネント
+│       │   ├── navigation/      # ナビゲーション
+│       │   ├── data/            # ローカルデータ
+│       │   ├── components/      # UIコンポーネント
+│       │   └── utils/           # ユーティリティ
+│       └── package.json
+├── packages/
+│   ├── types/                   # 共通型定義
+│   │   ├── src/
+│   │   │   └── index.ts         # API, DB型定義
+│   │   └── package.json
+│   └── backend/                 # Lambda関数
+│       ├── src/
+│       │   ├── handlers/        # Lambda関数ハンドラー
+│       │   │   ├── auth/        # 認証関連
+│       │   │   ├── quizzes/     # 問題関連
+│       │   │   └── progress/    # 進捗管理
+│       │   ├── middleware/      # 認証ミドルウェア
+│       │   ├── utils/           # ユーティリティ
+│       │   └── config/          # 設定
+│       └── package.json
+├── infrastructure/
+│   ├── terraform/               # Terraformコード
+│   │   ├── main.tf              # プロバイダー設定
+│   │   ├── variables.tf         # 変数定義
+│   │   ├── dynamodb.tf          # DynamoDBテーブル
+│   │   ├── s3.tf                # S3バケット
+│   │   ├── lambda.tf            # Lambda関数
+│   │   ├── api_gateway.tf       # API Gateway
+│   │   ├── iam.tf               # IAMロール・ポリシー
+│   │   └── outputs.tf           # 出力値
+│   └── localstack/
+│       └── init.sh              # LocalStack初期化
+├── docker-compose.yml           # LocalStack設定
+├── pnpm-workspace.yaml          # pnpm workspace設定
+├── biome.json                   # Biome設定
+├── .lintstagedrc.json           # lint-staged設定
+└── package.json                 # ルートpackage.json
+```
+
+## API エンドポイント
+
+| エンドポイント | メソッド | 説明 | 認証 |
+|--------------|---------|------|------|
+| `/auth/register` | POST | ユーザー登録 | 不要 |
+| `/auth/login` | POST | ログイン | 不要 |
+| `/quizzes` | GET | 問題一覧取得 | 必要 |
+| `/quizzes/answer` | POST | 解答送信 | 必要 |
+| `/progress` | GET | 学習進捗取得 | 必要 |
+| `/progress` | POST | 学習進捗更新 | 必要 |
+
+## 開発コマンド
+
+```bash
+# リンター実行
+pnpm lint
+
+# フォーマット
+pnpm format
+
+# 型チェック
+pnpm type-check
+
+# LocalStack起動
+pnpm localstack:start
+
+# LocalStack停止
+pnpm localstack:stop
+
+# Terraform操作
+pnpm tf:init
+pnpm tf:plan
+pnpm tf:apply
 ```
 
 ## 今後の拡張案
 
-- [ ] AsyncStorage を使用した学習進捗の永続化
+### 完了
+- [x] JWT認証システム
+- [x] DynamoDBによるデータ永続化
+- [x] Terraformによるインフラ管理
+- [x] LocalStackによるローカル開発環境
+
+### 予定
 - [ ] より多くのレッスンと問題の追加
 - [ ] 仕訳問題の練習機能
 - [ ] 模擬試験機能
-- [ ] 学習リマインダー機能
+- [ ] 学習リマインダー機能（プッシュ通知）
 - [ ] ダークモード対応
 - [ ] 財務諸表作成の学習コンテンツ
 - [ ] 実績・バッジシステム
+- [ ] ソーシャルログイン（Google, Apple）
+- [ ] CI/CDパイプライン構築
 
 ## ライセンス
 

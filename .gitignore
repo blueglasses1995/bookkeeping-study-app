@@ -39,3 +39,34 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Backend & Infrastructure
+.env
+.env.production
+.env.development
+build/
+coverage/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+
+# LocalStack
+.localstack/
+
+# Logs
+logs
+*.log
+pnpm-debug.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Husky
+.husky/_
